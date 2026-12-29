@@ -4,3 +4,4 @@ logs/
 .history.json
 test.py
 strategy.md
+.venv

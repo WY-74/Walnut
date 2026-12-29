@@ -3,15 +3,14 @@ import json
 import requests
 from mcp.server.fastmcp import FastMCP
 
+from typing import Annotated
+
 mcp = FastMCP("DataFromLixinger")
 
 
 @mcp.tool(meta={"version": "1.0.0"})
 def fundamental(stockcode: str, date: str) -> str:
-    """获取某天指数PE-TTM信息, 需要如下参数:
-    stockcode: 待查讯指数的唯一代码, 格式: "xxx"
-    date: 查询日期, 格式: "YYYY-MM-DD"
-    """
+    """Get the PE-TTM of a stockcode on a specific day"""
     response = requests.post(
         url="https://open.lixinger.com/api/hk/index/fundamental",
         json={
@@ -28,10 +27,8 @@ def fundamental(stockcode: str, date: str) -> str:
 
 
 @mcp.tool(meta={"version": "1.0.0"})
-def get_hk_stockcode(name: str) -> str:
-    """获取指数对应的唯一代码(stockcode), 需要如下参数:
-    name: 指数名称, 格式: "xxx"
-    """
+def get_hk_stockcode(name: Annotated[str, "Stock name"]) -> str:
+    """Get the stockcode for a Hong Kong-listed stock."""
     response = requests.post(
         url="https://open.lixinger.com/api/hk/index",
         json={"token": os.environ.get('LIXINGER_TOKEN')},

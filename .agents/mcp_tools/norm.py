@@ -7,7 +7,7 @@ mcp = FastMCP("Norm")
 
 @mcp.tool(meta={"version": "1.0.0"})
 def get_date() -> str:
-    """获取当前日期(YYYY-MM-DD), 无参数"""
+    """Get the current date (format: YYYY-MM-DD)"""
     result = {"date": datetime.now().strftime('%Y-%m-%d')}
     return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
