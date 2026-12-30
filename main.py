@@ -1,5 +1,8 @@
-# TODO: 支持SKILL, 关注get_available_tools_definition 和 call_mcp_tool
-# TODO: Agent暴露为工具然后被Main调用，看coplite
+# TODO: 暴露skill，skill内部暴露mcp
+# TODO: skill支持模板
+# TODO: agent目录结构，Agent暴露为工具然后被Main调用，看coplite
+# TODO：数据Pydantic验证与容错
+# TODO：Langfuse session链路，metadata完善
 
 import asyncio
 from langfuse import get_client, propagate_attributes

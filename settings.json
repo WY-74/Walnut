@@ -21,17 +21,9 @@
         }
     },
     "skills": {
-        "norm": {
-            "path": ".agents/skills/norm",
-            "dependent_mcp_tools": ["norm", "data_from_lixinger"]
-        },
-        "data_from_lixinger": {
-            "path": ".agents/skills/data_from_lixinger",
-            "dependent_mcp_tools": ["data_from_lixinger", "data_from_local"]
-        },
-        "verify_strategy": {
-            "path": ".agents/skills/verify_strategy",
-            "dependent_mcp_tools": ["data_from_local", "strategy"]
+        "demo": {
+            "path": ".agents/skills/demo",
+            "dependent_mcp_tools": ["norm"]
         }
     },
     "version": "dev",

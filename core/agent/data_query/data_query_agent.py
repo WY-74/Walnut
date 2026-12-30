@@ -54,7 +54,7 @@ class DataQueryAgent(BaseAgent):
         async def handler(tc: ChatCompletionMessageFunctionToolCall):
             args = json.loads(tc.function.arguments or "{}")
             try:
-                return await tool_manager.call_mcp_tool(tc.function.name, args)
+                return await tool_manager.call_tool(tc.function.name, args)
             except Exception as e:
                 raise DataQueryAgentError(f"Error calling tool {tc.function.name}: {e}") from e
 
