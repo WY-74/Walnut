@@ -9,7 +9,7 @@ from core.llm import LLM
 from core.runtime import RunTime
 from core.message import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
+from core.agents import BaseAgent
 from utils.sqlite_store import SQLiteStore
 
 

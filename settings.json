@@ -2,22 +2,22 @@
     "mcps": {
         "norm": {
             "command": "D:/projects/Walnut/.venv/Scripts/python.exe",
-            "args": [".agents/mcp_tools/norm.py"]
+            "args": [".agents/mcps/norm.py"]
         },
         "data_from_lixinger": {
             "command": "D:/projects/Walnut/.venv/Scripts/python.exe",
-            "args": [".agents/mcp_tools/data_from_lixinger.py"],
+            "args": [".agents/mcps/data_from_lixinger.py"],
             "env": {
                 "LIXINGER_TOKEN": "${LIXINGER_TOKEN}"
             }
         },
         "data_from_local": {
             "command": "D:/projects/Walnut/.venv/Scripts/python.exe",
-            "args": [".agents/mcp_tools/data_from_local.py"]
+            "args": [".agents/mcps/data_from_local.py"]
         },
         "strategy": {
             "command": "D:/projects/Walnut/.venv/Scripts/python.exe",
-            "args": [".agents/mcp_tools/strategy.py"]
+            "args": [".agents/mcps/strategy.py"]
         }
     },
     "skills": {

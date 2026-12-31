@@ -5,9 +5,9 @@ from pydantic import BaseModel
 from core.llm import LLM
 from core.message import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
+from core.agents import BaseAgent
 from core.runtime import RunTime
-from core.prompts.main_prompt import MAIN_SYSTEM_PROMPT
+from core.agents.main.prompt import MAIN_SYSTEM_PROMPT
 from core.structure import AgentPayload, MainObservation
 from utils.sqlite_store import SQLiteStore
 from utils.artifact_store import ArtifactStore

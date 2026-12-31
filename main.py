@@ -5,6 +5,7 @@
 # TODO：Langfuse session链路，metadata完善
 # TODO：MCP工具错误结果的处理
 # TODO: import顺序
+# TODO：.agents 改为 .tools
 
 import asyncio
 from langfuse import get_client, propagate_attributes
@@ -14,7 +15,7 @@ from utils.logging_setup import configure_logging
 from core.llm import LLM
 from core.message import Messages
 from core.tool_manager import ToolManager
-from core.agent import DataQueryAgent
+from core.agents import DataQueryAgent
 from core.runtime import RunTime
 from utils.sqlite_store import SQLiteStore
 from utils.tui import show_boot_screen, ask_query, show_bye, show_result, show_error

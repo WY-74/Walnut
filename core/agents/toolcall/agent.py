@@ -6,9 +6,9 @@ from pathlib import Path
 from core.llm import LLM
 from core.message import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
+from core.agents import BaseAgent
 from core.runtime import RunTime
-from core.prompts.toolcall_prompt import TOOLCALL_SYSTEM_PROMPT
+from core.agents.toolcall.prompt import TOOLCALL_SYSTEM_PROMPT
 from core.structure import (
     Tool,
     ActionPayload,

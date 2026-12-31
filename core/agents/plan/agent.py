@@ -9,9 +9,9 @@ from langgraph.checkpoint.memory import InMemorySaver as _MemorySaver
 from core.llm import LLM
 from core.message import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
+from core.agents import BaseAgent
 from core.runtime import RunTime
-from core.prompts.plan_prompt import PLAN_SYSTEM_PROMPT
+from core.agents.plan.prompt import PLAN_SYSTEM_PROMPT
 from core.structure import PlanResult
 from utils.sqlite_store import SQLiteStore
 from utils.logging_setup import configure_logging

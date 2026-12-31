@@ -5,9 +5,9 @@ from pydantic import ValidationError
 from core.llm import LLM
 from core.message import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
+from core.agents import BaseAgent
 from core.runtime import RunTime
-from core.prompts.evaluator_prompt import EVALUATOR_SYSTEM_PROMPT
+from core.agents.evaluator.prompt import EVALUATOR_SYSTEM_PROMPT
 from core.structure import EvaluatorResult
 from utils.sqlite_store import SQLiteStore
 from utils.logging_setup import configure_logging
