@@ -6,6 +6,7 @@
 # TODO：MCP工具错误结果的处理
 # TODO: import顺序
 # TODO：.agents 改为 .tools
+# TODO: 如果之后 MCP 连接管理、重连、并发或错误处理变复杂，再提取一个 McpService，让它统一负责连接、发现、调用、关闭。比只提取一个 McpExecutor 更有明确边界。
 
 import asyncio
 from langfuse import get_client, propagate_attributes
@@ -14,6 +15,7 @@ from utils.settings import load_settings
 from utils.logging_setup import configure_logging
 from core.llm import LLM
 from core.message import Messages
+from core.skill_executor import SkillExecutor
 from core.tool_manager import ToolManager
 from core.agents import DataQueryAgent
 from core.runtime import RunTime
@@ -38,7 +40,7 @@ def _init_walnut(settings: dict):
 
     llm = LLM(_model)
     runner = RunTime(_runtime_max_loops)
-    tool_manager = ToolManager()
+    tool_manager = ToolManager(skill_executor=SkillExecutor(llm, runner).execute)
     messages = Messages()
     progress_store = SQLiteStore(_db)
 

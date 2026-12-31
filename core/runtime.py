@@ -8,11 +8,12 @@ from utils.logging_setup import configure_logging
 
 logger = configure_logging("RunTime")
 
-ActionHandler = Callable[[str, str], Awaitable[Any]]
-ResultHandler = Callable[[str, str], Awaitable[Any]]
-
 
 class RunTimeError(Exception): ...
+
+
+ActionHandler = Callable[[str, str], Awaitable[Any]]
+ResultHandler = Callable[[str, str], Awaitable[Any]]
 
 
 class RunTime:

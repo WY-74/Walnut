@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import List, Dict, Awaitable, Callable, Any
 from pydantic import BaseModel, ConfigDict, Field
 from mcp.types import Tool
 from mcp.client.stdio import stdio_client
@@ -46,8 +46,13 @@ class ToolRegistrationError(Exception): ...
 class ToolCallingError(Exception): ...
 
 
+SkillExecutor = Callable[[str, str], Awaitable[Any]]
+
+
 class ToolManager:
-    def __init__(self):
+    def __init__(self, skill_executor: SkillExecutor):
+        self.skill_executor = skill_executor
+
         self.mcp_sessions: dict[str, ClientSession] = {}
         self.mcps: dict[str, MCP] = {}
         self.skills: dict[str, SKILL] = {}
@@ -225,9 +230,12 @@ class ToolManager:
 
         return description, body
 
-    async def _call_skill(self, name: str):
+    async def _call_skill(self, name: str, task: str):
         tool: SKILL = self.skills.get(name)
         if tool is None:
             raise ToolCallingError(f"Tool {name} not found")
+
+        # TODO: task需要两个部分：query+detail, 怎么传？
+        await self.skill_executor(name, task)
 
         return f"需按照以下内容完成: {tool.body}"
