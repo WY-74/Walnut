@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Any, Awaitable, Callable
+from typing import List, Any, Awaitable, Callable
 
 from core.llm import LLM
 from core.message import Messages
@@ -24,15 +24,13 @@ class RunTime:
         self,
         llm: LLM,
         messages: Messages,
-        tool_manager: ToolManager,
+        available_tools: List[dict],
         *,
         result_handler: ResultHandler,
         action_handler: ActionHandler | None = None,
         caller: str = "WALNUT",
     ) -> BaseModel:
         logger.info(f"[Walnut-{caller}] Starting run with max_loops: {self.max_loops}")
-
-        available_tools = tool_manager.get_available_tools_definition()
 
         for i in range(self.max_loops):
             response = await llm.response_context(messages.context, tools=available_tools)

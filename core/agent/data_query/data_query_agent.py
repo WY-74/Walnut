@@ -38,7 +38,7 @@ class DataQueryAgent(BaseAgent):
             result = await runner.run(
                 self.llm,
                 messages,
-                tool_manager,
+                tool_manager.get_available_tools_definition(),
                 result_handler=self._handle_result(),
                 action_handler=self._handle_action(tool_manager),
             )

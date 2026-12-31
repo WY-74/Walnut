@@ -6,7 +6,6 @@ from mcp.client.stdio import stdio_client
 from mcp import ClientSession, StdioServerParameters
 from contextlib import AsyncExitStack, asynccontextmanager
 
-from core.structure import SkillServerSpec, ToolSpec
 from utils.logging_setup import configure_logging
 
 logger = configure_logging("ToolManager")
@@ -38,7 +37,7 @@ class SKILL(BaseModel):
     path: str
     description: str
     body: str
-    dependent_mcp_tools: list[ClientSession]
+    dependent_mcp_tools: Dict[str, ClientSession] = {}
 
 
 class ToolRegistrationError(Exception): ...
@@ -84,17 +83,7 @@ class ToolManager:
 
     def get_available_tools_definition(self) -> List[dict]:
         tools = []
-        for name, tool in self.mcps.items():
-            tools.append(
-                {
-                    "type": "function",
-                    "function": {
-                        "name": name,
-                        "description": tool.tool.description,
-                        "parameters": tool.tool.inputSchema,
-                    },
-                }
-            )
+        _dependent_mcps = []
 
         for name, tool in self.skills.items():
             tools.append(
@@ -106,6 +95,22 @@ class ToolManager:
                     },
                 }
             )
+            _dependent_mcps.extend(tool.dependent_mcp_tools)
+
+        for name, tool in self.mcps.items():
+            if any(f"{dep}-" in name for dep in _dependent_mcps):
+                continue
+            tools.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": name,
+                        "description": tool.tool.description,
+                        "parameters": tool.tool.inputSchema,
+                    },
+                }
+            )
+
         return tools
 
     @asynccontextmanager
@@ -129,7 +134,7 @@ class ToolManager:
         if is_mcp:
             return await self._call_mcp(tool_name, args)
         elif is_skill:
-            return self._call_skill(tool_name)
+            return await self._call_skill(tool_name)
         else:
             raise ToolCallingError(f"Tool {tool_name} not found")
 
@@ -156,12 +161,12 @@ class ToolManager:
                 yield session
 
     def _get_mcp_session(self, sessions: list):
-        _sessions = []
+        _sessions = {}
         for session in sessions:
             if session not in self.mcp_sessions:
                 raise ToolRegistrationError(f"dependent_mcp_tools '{session}' not found.")
             else:
-                _sessions.append(self.mcp_sessions[session])
+                _sessions[session] = self.mcp_sessions[session]
 
         return _sessions
 
@@ -181,13 +186,6 @@ class ToolManager:
                 parts.append(str(item))
 
         return "".join(parts)
-
-    # def _list_mcp_tools(self, mcp_server_name: str | None = None) -> list[ToolSpec]:
-    #     tools = list(self.mcp_tools.values())
-    #     if mcp_server_name is not None:
-    #         tools = [tool for tool in tools if tool.server_name == mcp_server_name]
-
-    #     return sorted(tools, key=lambda item: f"{item.server_name}.{item.tool_name}")
 
     # def _format_mcp_tool_result(self, result: Any) -> dict[str, Any]:
     #     content_parts = []
@@ -227,40 +225,9 @@ class ToolManager:
 
         return description, body
 
-    def _call_skill(self, name: str):
+    async def _call_skill(self, name: str):
         tool: SKILL = self.skills.get(name)
         if tool is None:
             raise ToolCallingError(f"Tool {name} not found")
 
         return f"需按照以下内容完成: {tool.body}"
-
-    # def list_skills(self) -> list[ToolSpec]:
-    #     return [
-    #         ToolSpec(server_name="skill", tool_name=skill.skill_name, tool_description=skill.skill_description)
-    #         for skill in sorted(self.skills.values(), key=lambda item: item.skill_name)
-    #     ]
-
-    def get_skill(self, skill_name: str) -> SkillServerSpec | None:
-        return self.skills.get(skill_name)
-
-    def get_skill_detail(self, skill_name: str) -> str:
-        skill = self.get_skill(skill_name)
-        if skill is None:
-            return None
-
-        _, detail = self._read_skill_markdown(skill.skill_path)
-        return detail
-
-    # def list_mcp_tools_for_skill(self, skill_name: str) -> list[ToolSpec]:
-    #     skill = self.skills.get(skill_name)
-    #     if skill is None:
-    #         return None
-
-    #     matched_tools = []
-    #     need_mcp_server: list[str] = skill.skill_need_tools
-    #     for mcp_server_name in need_mcp_server:
-    #         if mcp_server_name not in self.tool_sessions:
-    #             return None
-    #         matched_tools += self._list_mcp_tools(mcp_server_name)
-
-    #     return matched_tools

@@ -23,7 +23,7 @@
     "skills": {
         "demo": {
             "path": ".agents/skills/demo",
-            "dependent_mcp_tools": ["norm"]
+            "dependent_mcp_tools": ["norm", "data_from_lixinger"]
         }
     },
     "version": "dev",

@@ -1,8 +1,10 @@
-# TODO: 暴露skill，skill内部暴露mcp
+# TODO: 暴露skill，skill内部暴露mcp（当前版本无法执行SKILL内部MCP）
 # TODO: skill支持模板
 # TODO: agent目录结构，Agent暴露为工具然后被Main调用，看coplite
 # TODO：数据Pydantic验证与容错
 # TODO：Langfuse session链路，metadata完善
+# TODO：MCP工具错误结果的处理
+# TODO: import顺序
 
 import asyncio
 from langfuse import get_client, propagate_attributes
