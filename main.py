@@ -1,4 +1,3 @@
-# TODO: 暴露skill，skill内部暴露mcp（当前版本无法执行SKILL内部MCP）
 # TODO: skill支持模板
 # TODO: agent目录结构，Agent暴露为工具然后被Main调用，看coplite
 # TODO：数据Pydantic验证与容错
@@ -7,6 +6,9 @@
 # TODO: import顺序
 # TODO：.agents 改为 .tools
 # TODO: 如果之后 MCP 连接管理、重连、并发或错误处理变复杂，再提取一个 McpService，让它统一负责连接、发现、调用、关闭。比只提取一个 McpExecutor 更有明确边界。
+# TODO: 函数参数明确化例如工具server，fullname等
+# TODO: 特殊符号定义抽离为变量：例如skill的---，fullname的-
+# TODO: 工具整理
 
 import asyncio
 from langfuse import get_client, propagate_attributes
@@ -14,7 +16,7 @@ from langfuse import get_client, propagate_attributes
 from utils.settings import load_settings
 from utils.logging_setup import configure_logging
 from core.llm import LLM
-from core.message import Messages
+from core.messages import Messages
 from core.skill_executor import SkillExecutor
 from core.tool_manager import ToolManager
 from core.agents import DataQueryAgent

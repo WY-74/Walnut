@@ -27,7 +27,8 @@ class SKILLConfig(BaseModel):
 class MCP(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    session: str
+    server: str
+    session: ClientSession
     tool: Tool
 
 
@@ -37,7 +38,7 @@ class SKILL(BaseModel):
     path: str
     description: str
     body: str
-    dependent_mcp_tools: Dict[str, ClientSession] = {}
+    dependent_mcp_tools: Dict[str, MCP] = {}
 
 
 class ToolRegistrationError(Exception): ...
@@ -53,7 +54,7 @@ class ToolManager:
     def __init__(self, skill_executor: SkillExecutor):
         self.skill_executor = skill_executor
 
-        self.mcp_sessions: dict[str, ClientSession] = {}
+        # self.mcp_sessions: dict[str, ClientSession] = {}
         self.mcps: dict[str, MCP] = {}
         self.skills: dict[str, SKILL] = {}
 
@@ -100,10 +101,10 @@ class ToolManager:
                     },
                 }
             )
-            _dependent_mcps.extend(tool.dependent_mcp_tools)
+            _dependent_mcps.extend(list(tool.dependent_mcp_tools.keys()))
 
         for name, tool in self.mcps.items():
-            if any(f"{dep}-" in name for dep in _dependent_mcps):
+            if name in _dependent_mcps:
                 continue
             tools.append(
                 {
@@ -129,7 +130,7 @@ class ToolManager:
             self._skill_register(skills)
             yield self
 
-    async def call_tool(self, tool_name: str, args: dict[str, Any]) -> dict[str, Any] | None:
+    async def call_tool(self, query: str, tool_name: str, args: dict[str, Any]) -> dict[str, Any] | None:
         is_mcp = tool_name in self.mcps
         is_skill = tool_name in self.skills
 
@@ -139,18 +140,18 @@ class ToolManager:
         if is_mcp:
             return await self._call_mcp(tool_name, args)
         elif is_skill:
-            return await self._call_skill(tool_name)
+            return await self._call_skill(query, tool_name)
         else:
             raise ToolCallingError(f"Tool {tool_name} not found")
 
     # MCPS
     async def _mcp_register(self, m: MCPConfig, stack: AsyncExitStack) -> None:
         session = await stack.enter_async_context(self._open_mcp_session(m.command, m.args, m.env))
-        self.mcp_sessions[m.name] = session
+        # self.mcp_sessions[m.name] = session
 
         tools = await session.list_tools()
         for tool in tools.tools:
-            self.mcps[f"{m.name}-{tool.name}"] = MCP(session=m.name, tool=tool)
+            self.mcps[f"{m.name}-{tool.name}"] = MCP(server=m.name, session=session, tool=tool)
 
     @asynccontextmanager
     async def _open_mcp_session(self, command: str, args: list[str], env: dict[str, str] | None = None):
@@ -165,13 +166,21 @@ class ToolManager:
                 await session.initialize()
                 yield session
 
-    def _get_mcp_session(self, sessions: list):
+    def _get_mcp_session(self, servers: list):
+        servers = set(servers)
+        _found = set()
         _sessions = {}
-        for session in sessions:
-            if session not in self.mcp_sessions:
-                raise ToolRegistrationError(f"dependent_mcp_tools '{session}' not found.")
-            else:
-                _sessions[session] = self.mcp_sessions[session]
+
+        for name, mcp in self.mcps.items():
+            if mcp.server in servers:
+                _sessions[name] = mcp
+                _found.add(mcp.server)
+
+        missing = servers - _found
+        if missing:
+            raise ToolRegistrationError(
+                f"dependent_mcp_tools '{', '.join(missing)}' not registered or provide no tools."
+            )
 
         return _sessions
 
@@ -180,7 +189,7 @@ class ToolManager:
         if tool is None:
             raise ToolCallingError(f"Tool {name} not found")
 
-        tool_session: ClientSession = self.mcp_sessions[tool.session]
+        tool_session: ClientSession = tool.session
         result = await tool_session.call_tool(tool.tool.name, args)
 
         parts = []
@@ -230,12 +239,9 @@ class ToolManager:
 
         return description, body
 
-    async def _call_skill(self, name: str, task: str):
+    async def _call_skill(self, query: str, name: str):
         tool: SKILL = self.skills.get(name)
         if tool is None:
             raise ToolCallingError(f"Tool {name} not found")
 
-        # TODO: task需要两个部分：query+detail, 怎么传？
-        await self.skill_executor(name, task)
-
-        return f"需按照以下内容完成: {tool.body}"
+        return await self.skill_executor(query, tool)

@@ -1,7 +1,7 @@
 from typing import Callable, Dict, Any
 
 from core.llm import LLM
-from core.message import Messages
+from core.messages import Messages
 from core.tool_manager import ToolManager
 from core.runtime import RunTime
 from utils.sqlite_store import SQLiteStore

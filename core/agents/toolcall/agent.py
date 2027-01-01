@@ -4,7 +4,7 @@ from typing import Callable
 from pathlib import Path
 
 from core.llm import LLM
-from core.message import Messages
+from core.messages import Messages
 from core.tool_manager import ToolManager
 from core.agents import BaseAgent
 from core.runtime import RunTime

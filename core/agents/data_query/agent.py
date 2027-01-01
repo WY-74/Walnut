@@ -7,7 +7,7 @@ from openai.types.chat import ChatCompletionMessageFunctionToolCall
 from .prompt import SYSTEM_PROMPT
 from core.llm import LLM
 from core.runtime import RunTime
-from core.message import Messages
+from core.messages import Messages
 from core.tool_manager import ToolManager
 from core.agents import BaseAgent
 from utils.sqlite_store import SQLiteStore
@@ -27,8 +27,7 @@ class DataQueryAgent(BaseAgent):
         self.progress_store.start_node(task_id=task_id, node=self.node_name)
 
         if not messages.context:
-            self.init_message(messages=messages)
-            messages.add_message("user", query)
+            self.init_message(query=query, messages=messages)
 
         with get_client().start_as_current_observation(
             as_type="span",
@@ -40,21 +39,22 @@ class DataQueryAgent(BaseAgent):
                 messages,
                 tool_manager.get_available_tools_definition(),
                 result_handler=self._handle_result(),
-                action_handler=self._handle_action(tool_manager),
+                action_handler=self._handle_action(query, tool_manager),
             )
             span.update(output=result)
 
         self.progress_store.finish_node(task_id=task_id, node=self.node_name, final_context=result, status_code=1)
         return result
 
-    def init_message(self, messages: Messages) -> Messages:
+    def init_message(self, query: str, messages: Messages) -> Messages:
         messages.add_message("system", SYSTEM_PROMPT)
+        messages.add_message("user", query)
 
-    def _handle_action(self, tool_manager: ToolManager) -> Callable:
+    def _handle_action(self, query: str, tool_manager: ToolManager) -> Callable:
         async def handler(tc: ChatCompletionMessageFunctionToolCall):
             args = json.loads(tc.function.arguments or "{}")
             try:
-                return await tool_manager.call_tool(tc.function.name, args)
+                return await tool_manager.call_tool(query, tool_name=tc.function.name, args=args)
             except Exception as e:
                 raise DataQueryAgentError(f"Error calling tool {tc.function.name}: {e}") from e
 

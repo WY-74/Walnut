@@ -7,7 +7,7 @@ from langgraph.types import Command, interrupt
 from langgraph.checkpoint.memory import InMemorySaver as _MemorySaver
 
 from core.llm import LLM
-from core.message import Messages
+from core.messages import Messages
 from core.tool_manager import ToolManager
 from core.agents import BaseAgent
 from core.runtime import RunTime

@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from typing import List, Any, Awaitable, Callable
 
 from core.llm import LLM
-from core.message import Messages
+from core.messages import Messages
 from core.tool_manager import ToolManager
 from utils.logging_setup import configure_logging
 
