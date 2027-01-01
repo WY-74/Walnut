@@ -1,15 +1,16 @@
 import json
+
 from typing import Any
+from openai.types.chat import ChatCompletionMessage
 
 from utils.logging_setup import configure_logging
 
 logger = configure_logging("Message")
 
 
-class Message:
+class Messages:
     def __init__(self):
-        self.context: list[dict[str, str]] = []  # 当前对话记录
-        logger.info("[Walnut] Message initialized.")
+        self.context: list[dict[str, str]] = []
 
     def reset_context(self):
         self.context = []
@@ -23,6 +24,19 @@ class Message:
 
         message = {"role": role, "content": content}
         self.context.append(message)
+
+    def add_assistant_message(self, msg: ChatCompletionMessage):
+        self.context.append(msg.model_dump())
+
+    def add_observation_message(self, tool_call_id: str, name: str, content: str):
+        self.context.append(
+            {
+                "role": "tool",
+                "tool_call_id": tool_call_id,
+                "name": name,
+                "content": content,
+            }
+        )
 
     def clear_plan(self):
         for idx in range(len(self.context) - 1, -1, -1):

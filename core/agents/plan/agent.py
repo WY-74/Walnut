@@ -7,11 +7,11 @@ from langgraph.types import Command, interrupt
 from langgraph.checkpoint.memory import InMemorySaver as _MemorySaver
 
 from core.llm import LLM
-from core.message import Message
+from core.messages import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
-from core.agent.runtime import RunTime
-from core.prompts.plan_prompt import PLAN_SYSTEM_PROMPT
+from core.agents import BaseAgent
+from core.runtime import RunTime
+from core.agents.plan.prompt import PLAN_SYSTEM_PROMPT
 from core.structure import PlanResult
 from utils.sqlite_store import SQLiteStore
 from utils.logging_setup import configure_logging
@@ -38,7 +38,7 @@ class PlanAgent(BaseAgent):
         self,
         query: str,
         runner: RunTime,
-        message: Message,
+        message: Messages,
         tool_manager: ToolManager,
         run_id: str,
         references: str,
@@ -111,7 +111,7 @@ class PlanAgent(BaseAgent):
             self.progress_store.finish_node(run_id=run_id, node=self.node_name, final_context=str(e), status_code=0)
             raise e
 
-    def init_message(self, message: Message, tool_manager: ToolManager) -> Message:
+    def init_message(self, message: Messages, tool_manager: ToolManager) -> Messages:
         # Only expose the skill as a tool here.
         tools = [
             f"- {skill.server_name}.{skill.tool_name}: {skill.tool_description}" for skill in tool_manager.list_skills()
@@ -134,7 +134,7 @@ class PlanAgent(BaseAgent):
     async def _plan_once(self, query: str, runner: RunTime, tool_manager: ToolManager) -> PlanResult:
         result: PlanResult
 
-        message: Message = self.init_message(Message(), tool_manager)
+        message: Messages = self.init_message(Messages(), tool_manager)
         message.add_message("user", query)
         with get_client().start_as_current_observation(
             as_type="span",
@@ -142,7 +142,7 @@ class PlanAgent(BaseAgent):
             input={"query": query},
         ) as span:
             result = await runner.run(
-                message, self.llm, result_handler=self.parse_result, caller=self.__class__.__name__
+                self.llm, message, result_handler=self.parse_result, caller=self.__class__.__name__
             )
             span.update(output=result.model_dump())
 

@@ -9,7 +9,7 @@ logger = configure_logging("SQLiteStore")
 
 
 class SQLiteStore:
-    def __init__(self, db_path: str = "logs/progress.db"):
+    def __init__(self, db_path: str):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = Lock()
@@ -22,6 +22,7 @@ class SQLiteStore:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path.as_posix())
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys=ON;")
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         return conn
@@ -29,23 +30,29 @@ class SQLiteStore:
     def _init_schema(self) -> None:
         with self._lock, self._connect() as conn:
             conn.executescript("""
+                CREATE TABLE IF NOT EXISTS sessions (
+                    session_id TEXT PRIMARY KEY NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS tasks (
-                    run_id TEXT PRIMARY KEY,
+                    task_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
                     query TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     finished_at TEXT,
-                    successful INTEGER CHECK (successful IN (0, 1))
+                    successful INTEGER CHECK (successful IN (0, 1)),
+                    FOREIGN KEY (session_id) REFERENCES sessions(session_id)
                 );
 
                 CREATE TABLE IF NOT EXISTS progress (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    run_id TEXT NOT NULL,
+                    task_id TEXT NOT NULL,
                     node TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     finished_at TEXT,
                     final_context TEXT,
                     successful INTEGER CHECK (successful IN (0, 1)),
-                    FOREIGN KEY(run_id) REFERENCES tasks(run_id)
+                    FOREIGN KEY(task_id) REFERENCES tasks(task_id)
                 );
 
                 CREATE TABLE IF NOT EXISTS pe_ttm (
@@ -56,29 +63,41 @@ class SQLiteStore:
                 CHECK (length("date") = 10 AND date("date") IS NOT NULL),
                 UNIQUE (date)
                 );
-
-                CREATE INDEX IF NOT EXISTS idx_runid_id
-                ON progress (run_id, id);
-
-                CREATE INDEX IF NOT EXISTS idx_runid_node_id
-                ON progress(run_id, node, id);
-
-                CREATE INDEX IF NOT EXISTS idx_pe_ttm
-                ON pe_ttm (stock_code, date);
                 """)
 
-    def start_run(self, query: str) -> str:
-        run_id = uuid.uuid4().hex
+    def start_session(self) -> str:
+        session_id = uuid.uuid4().hex
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "INSERT INTO sessions(session_id) VALUES (?)",
+                [session_id],
+            )
+        return session_id
+
+    def start_task(self, session_id, query: str) -> str:
+        task_id = uuid.uuid4().hex
         now = self._now_iso()
         with self._lock, self._connect() as conn:
             conn.execute(
-                "INSERT INTO tasks(run_id, query, created_at) VALUES (?, ?, ?)",
-                [run_id, query, now],
+                "INSERT INTO tasks(task_id, session_id, query, created_at) VALUES (?, ?, ?, ?)",
+                [task_id, session_id, query, now],
             )
-        logger.info(f"[Walnut] Started new run with ID: {run_id}")
-        return run_id
 
-    def finish_run(self, run_id: str, status_code: int | None = None) -> None:
+        return task_id
+
+    def start_node(self, task_id: str, node: str) -> int:
+        now = self._now_iso()
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO progress(task_id, node, created_at)
+                VALUES (?, ?, ?)
+                """,
+                [task_id, node, now],
+            )
+            return int(cur.lastrowid)
+
+    def finish_task(self, task_id: str, status_code: int | None = None) -> None:
         now = self._now_iso()
 
         if status_code is None:
@@ -92,34 +111,21 @@ class SQLiteStore:
                                 ELSE 0
                             END AS all_successful
                         FROM progress
-                        WHERE run_id = ?
+                        WHERE task_id = ?
                         """,
-                    [run_id],
+                    [task_id],
                 ).fetchone()
             status_code = 1 if cur["all_successful"] == 1 else 0
 
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
-                UPDATE tasks SET finished_at = ?, successful = ? WHERE run_id = ?
+                UPDATE tasks SET finished_at = ?, successful = ? WHERE task_id = ?
                 """,
-                [now, status_code, run_id],
+                [now, status_code, task_id],
             )
 
-    def start_node(self, run_id: str, node: str) -> int:
-        now = self._now_iso()
-        with self._lock, self._connect() as conn:
-            cur = conn.execute(
-                """
-                INSERT INTO progress(run_id, node, created_at)
-                VALUES (?, ?, ?)
-                """,
-                [run_id, node, now],
-            )
-            logger.info(f"[Walnut] Started new node '{node}' for run ID: {run_id}")
-            return int(cur.lastrowid)
-
-    def finish_node(self, run_id: str, node: str, final_context: str | dict, status_code: int) -> None:
+    def finish_node(self, task_id: str, node: str, final_context: str | dict, status_code: int) -> None:
         now = self._now_iso()
         final_context = final_context if isinstance(final_context, str) else str(final_context)
         with self._lock, self._connect() as conn:
@@ -127,9 +133,9 @@ class SQLiteStore:
                 """
                 UPDATE progress
                 SET finished_at = ?, final_context = ?, successful = ?
-                WHERE id = (SELECT id FROM progress WHERE run_id = ? AND node =? ORDER BY id DESC LIMIT 1)
+                WHERE id = (SELECT id FROM progress WHERE task_id = ? AND node =? ORDER BY id DESC LIMIT 1)
                 """,
-                [now, final_context, status_code, run_id, node],
+                [now, final_context, status_code, task_id, node],
             )
 
     def search_pe_ttm(self, stock_code: str, date: str) -> list[dict]:

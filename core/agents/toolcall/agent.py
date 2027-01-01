@@ -4,11 +4,11 @@ from typing import Callable
 from pathlib import Path
 
 from core.llm import LLM
-from core.message import Message
+from core.messages import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
-from core.agent.runtime import RunTime
-from core.prompts.toolcall_prompt import TOOLCALL_SYSTEM_PROMPT
+from core.agents import BaseAgent
+from core.runtime import RunTime
+from core.agents.toolcall.prompt import TOOLCALL_SYSTEM_PROMPT
 from core.structure import (
     Tool,
     ActionPayload,
@@ -33,7 +33,7 @@ class ToolCallAgent(BaseAgent):
         logger.info(f"[Walnut] ToolCallAgent initialized.")
 
     async def run(
-        self, query: str, runner: RunTime, message: Message, tool_manager: ToolManager, run_id: str, references: str
+        self, query: str, runner: RunTime, message: Messages, tool_manager: ToolManager, run_id: str, references: str
     ) -> str:
         logger.info(f"[Walnut-ToolCallAgent] ToolCallAgent running for run ID: {run_id}")
         logger.debug(f"[Walnut-ToolCallAgent] ToolCallAgent running with: {locals()}")
@@ -70,11 +70,11 @@ class ToolCallAgent(BaseAgent):
                     result: ToolCallStepResult = await self.run_without_runtime(task.detail, tmp)
                 elif tools and len(tools) == 1:
                     result: ToolCallStepResult = await self._run_single_step(
-                        tools[0], runner, Message(), tool_manager, run_id, tmp
+                        tools[0], runner, Messages(), tool_manager, run_id, tmp
                     )
                 else:
                     raw_result: list[ToolCallStepResult] = await asyncio.gather(
-                        *(self._run_single_step(t, runner, Message(), tool_manager, run_id, tmp) for t in tools),
+                        *(self._run_single_step(t, runner, Messages(), tool_manager, run_id, tmp) for t in tools),
                         return_exceptions=True,
                     )
                     # Aggregate the results from multiple tools into a single ToolCallStepResult
@@ -97,7 +97,7 @@ class ToolCallAgent(BaseAgent):
         logger.info(f"[Walnut-ToolCallAgent] Finished all steps for run ID: {run_id}")
         return final_result
 
-    def init_message(self, message: Message, tool_manager: ToolManager, skill_name: str) -> Message:
+    def init_message(self, message: Messages, tool_manager: ToolManager, skill_name: str) -> Messages:
         tools = [
             f"- {tool.server_name}.{tool.tool_name}: {tool.tool_description}"
             for tool in tool_manager.list_mcp_tools_for_skill(skill_name)
@@ -142,7 +142,7 @@ class ToolCallAgent(BaseAgent):
         return result
 
     async def _run_single_step(
-        self, tool: Tool, runner: RunTime, message: Message, tool_manager: ToolManager, run_id: str, extra: list
+        self, tool: Tool, runner: RunTime, message: Messages, tool_manager: ToolManager, run_id: str, extra: list
     ):
         # Get skill
         logger.info(f"[Walnut-ToolCallAgent] Running skill: {tool.name}")
@@ -166,8 +166,8 @@ class ToolCallAgent(BaseAgent):
         message.add_message("user", query)
 
         step_result = await runner.run(
-            message,
             self.llm,
+            message,
             result_handler=self.parse_result,
             action_handler=self.handle_action(runner, tool_manager, run_id, skill),
             caller=self.__class__.__name__,

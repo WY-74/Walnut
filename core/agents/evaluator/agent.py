@@ -3,11 +3,11 @@ from langfuse import get_client
 from pydantic import ValidationError
 
 from core.llm import LLM
-from core.message import Message
+from core.messages import Messages
 from core.tool_manager import ToolManager
-from core.agent import BaseAgent
-from core.agent.runtime import RunTime
-from core.prompts.evaluator_prompt import EVALUATOR_SYSTEM_PROMPT
+from core.agents import BaseAgent
+from core.runtime import RunTime
+from core.agents.evaluator.prompt import EVALUATOR_SYSTEM_PROMPT
 from core.structure import EvaluatorResult
 from utils.sqlite_store import SQLiteStore
 from utils.logging_setup import configure_logging
@@ -24,7 +24,7 @@ class EvaluatorAgent(BaseAgent):
         logger.info(f"[Walnut] EvaluatorAgent initialized.")
 
     async def run(
-        self, query: str, runner: RunTime, message: Message, tool_manager: ToolManager, run_id: str, references: str
+        self, query: str, runner: RunTime, message: Messages, tool_manager: ToolManager, run_id: str, references: str
     ):
         logger.info(f"[Walnut-EvaluatorAgent] EvaluatorAgent running for run ID: {run_id}")
         logger.debug(f"[Walnut-EvaluatorAgent] EvaluatorAgent running with: {locals()}")
@@ -47,8 +47,8 @@ class EvaluatorAgent(BaseAgent):
             input={"query": query},
         ) as span:
             result: EvaluatorResult = await runner.run(
-                message,
                 self.llm,
+                message,
                 result_handler=self.parse_result,
                 action_handler=self.handle_action(runner, tool_manager, run_id),
                 caller=self.__class__.__name__,
@@ -61,7 +61,7 @@ class EvaluatorAgent(BaseAgent):
         )
         return result
 
-    def init_message(self, message: Message, tool_manager: ToolManager, plan: str) -> Message:
+    def init_message(self, message: Messages, tool_manager: ToolManager, plan: str) -> Messages:
         tools = [
             f"- {skill.server_name}.{skill.tool_name}: {skill.tool_description}" for skill in tool_manager.list_skills()
         ]
